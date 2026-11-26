@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InfoMentor AI — Estudio de Ingeniería Informática</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-skill="code-analyzer">
+  <canvas id="backdrop3d" aria-hidden="true"></canvas>
+
+  <header class="nav-dock">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75">
+            <polygon points="18,3 32,11 32,25 18,33 4,25 4,11" />
+            <polygon points="18,10 26,14.5 26,23.5 18,28 10,23.5 10,14.5" opacity="0.55" />
+            <polyline points="4,11 18,19 32,11" />
+            <line x1="18" y1="19" x2="18" y2="33" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-row">
+            <span class="brand-name">INFOMENTOR</span>
+            <span class="brand-tag">AI STUDIO</span>
+          </div>
+          <span class="brand-sub">INGENIERÍA INFORMÁTICA · ARQUITECTURA DE 3 SKILLS</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="engine-indicator">
+          <span class="signal-dot"></span>
+          <span id="engineStatus">Motor Local Activo</span>
+        </div>
+
+        <button type="button" id="jumpAssistantBtn" class="nav-btn" title="Ir al Asistente IA de Ingeniería Informática">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5A2.5 2.5 0 0 1 13.5 13H9l-3.5 3.2V13H6.5A2.5 2.5 0 0 1 4 10.5z" />
+          </svg>
+          <span>Asistente IA</span>
+        </button>
+
+        <button type="button" id="themeToggleBtn" class="nav-btn" title="Cambiar entre modo oscuro y claro">
+          <svg id="themeIconSun" class="hidden" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.5" />
+            <line x1="10" y1="2" x2="10" y2="4.2" />
+            <line x1="10" y1="15.8" x2="10" y2="18" />
+            <line x1="2" y1="10" x2="4.2" y2="10" />
+            <line x1="15.8" y1="10" x2="18" y2="10" />
+            <line x1="4.3" y1="4.3" x2="5.9" y2="5.9" />
+            <line x1="14.1" y1="14.1" x2="15.7" y2="15.7" />
+            <line x1="15.7" y1="4.3" x2="14.1" y2="5.9" />
+            <line x1="5.9" y1="14.1" x2="4.3" y2="15.7" />
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M16.2 12.2A6.5 6.5 0 0 1 7.8 3.8a6.5 6.5 0 1 0 8.4 8.4z" />
+          </svg>
+          <span id="themeToggleLabel">Modo Claro</span>
+        </button>
+
+        <button type="button" id="toggle3dBtn" class="nav-btn" title="Pausar o reanudar animación 3D">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <polygon points="10,2 18,6.5 18,13.5 10,18 2,13.5 2,6.5" />
+            <line x1="10" y1="10" x2="10" y2="18" />
+            <polyline points="2,6.5 10,10 18,6.5" />
+          </svg>
+          <span id="toggle3dLabel">3D Activo</span>
+        </button>
+
+        <button type="button" id="openApiModalBtn" class="nav-btn nav-btn-accent">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="7.5" cy="10.5" r="3.5" />
+            <path d="M10.5 9.5L17 3m-2 2l2 2m-4 0l2 2" />
+          </svg>
+          <span>Motor Gemini API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio-shell">
+    <!-- Escenario Hero + Visor Holográfico 3D Interactivo -->
+    <section class="hero-stage">
+      <div class="hero-left">
+        <div class="hero-kicker">
+          <span class="kicker-line"></span>
+          <span>CONSOLA DE ANÁLISIS COMPUTACIONAL HÍBRIDO</span>
+        </div>
+        <h1 class="hero-headline">
+          Precisión algorítmica, diseño relacional y verificación automatizada en un solo entorno.
+        </h1>
+        <p class="hero-lead">
+          Selecciona un módulo especializado para auditar complejidad asintótica Big-O, modelar esquemas SQL normalizados o sintetizar pruebas unitarias deterministas.
+        </p>
+
+        <div id="skillsGrid" class="skills-deck" role="tablist" aria-label="Módulos de IA"></div>
+      </div>
+
+      <aside class="viewport-card" aria-label="Núcleo Holográfico 3D Interactivo">
+        <div class="viewport-hud-top">
+          <div class="hud-chip">
+            <span class="hud-dot"></span>
+            <span id="hudGeometry">HIPERCUBO ALGORITMICO 4D</span>
+          </div>
+          <button type="button" id="resetOrbitBtn" class="hud-btn" title="Restablecer cámara 3D">
+            Centrar eje
+          </button>
+        </div>
+
+        <canvas id="core3d" class="core-canvas"></canvas>
+
+        <div class="viewport-hud-bottom">
+          <span id="hudCoords" class="hud-mono">RX -22° · RY 36° · VTX 16</span>
+          <span class="hud-hint">Arrastra para rotar 360° · Rueda para zoom</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Consola de Trabajo Tipo IDE + Estudio de Telemetría Visual -->
+    <section class="workbench-grid" aria-label="Estación de Trabajo">
+      <!-- Panel Izquierdo: Editor de Código -->
+      <article class="studio-panel editor-panel">
+        <div class="chrome-bar">
+          <div class="window-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="file-tab">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M4 2h5l4 4v8H4z" />
+              <polyline points="9,2 9,6 13,6" />
+            </svg>
+            <span id="editorFilename">algoritmo.js</span>
+          </div>
+          <div class="chrome-actions">
+            <button type="button" id="clearBtn" class="btn-subtle">Vaciar</button>
+          </div>
+        </div>
+
+        <div class="presets-strip">
+          <span class="presets-label">ESCENARIOS:</span>
+          <div id="presetsBar" class="presets-pills"></div>
+        </div>
+
+        <div class="code-surface">
+          <div id="lineNumbers" class="gutter" aria-hidden="true">1</div>
+          <textarea
+            id="codeInput"
+            spellcheck="false"
+            placeholder="Escribe o pega código fuente, sentencias SQL/DDL o requerimientos..."
+          ></textarea>
+        </div>
+
+        <div class="editor-statusbar">
+          <div class="status-metrics">
+            <span id="lineCount">1 LÍNEA</span>
+            <span class="divider">·</span>
+            <span id="charCount">0 CARACTERES</span>
+            <span class="divider hide-sm">·</span>
+            <span class="kbd-badge hide-sm">CTRL + ENTER</span>
+          </div>
+
+          <button type="button" id="runBtn" class="btn-execute">
+            <span class="btn-text">Ejecutar diagnóstico</span>
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="4" y1="10" x2="16" y2="10" />
+              <polyline points="11,5 16,10 11,15" />
+            </svg>
+          </button>
+        </div>
+      </article>
+
+      <!-- Panel Derecho: Telemetría Visual, Gráficas y Reporte -->
+      <article class="studio-panel telemetry-panel">
+        <div class="chrome-bar">
+          <div class="telemetry-heading">
+            <span class="panel-kicker">DIAGNÓSTICO ESTRUCTURAL</span>
+            <span id="resultMetaSubtitle" class="telemetry-meta">Listo</span>
+          </div>
+
+          <div class="chrome-actions">
+            <div class="view-switcher" role="tablist" aria-label="Modo de salida">
+              <button type="button" class="view-tab active" data-view="visual" role="tab" aria-selected="true">
+                Panel Visual
+              </button>
+              <button type="button" class="view-tab" data-view="report" role="tab" aria-selected="false">
+                Reporte
+              </button>
+              <button type="button" class="view-tab" data-view="raw" role="tab" aria-selected="false">
+                Markdown
+              </button>
+            </div>
+            <button type="button" id="copyBtn" class="btn-subtle" disabled>Copiar</button>
+            <button type="button" id="exportBtn" class="btn-subtle" disabled>Exportar .md</button>
+          </div>
+        </div>
+
+        <div id="warningBanner" class="alert-strip hidden"></div>
+
+        <div id="outputContent" class="telemetry-body"></div>
+      </article>
+    </section>
+
+    <!-- Asistente de IA Especializado en Ingeniería Informática -->
+    <section id="assistantSection" class="assistant-studio" aria-label="Asistente de IA Especializado en Ingeniería Informática">
+      <div class="chrome-bar">
+        <div class="telemetry-heading">
+          <span class="panel-kicker">ASISTENTE IA ESPECIALIZADO</span>
+          <span id="chatStatusMeta" class="telemetry-meta">Ingeniería Informática · Redacción técnica limpia</span>
+        </div>
+        <div class="chrome-actions">
+          <label class="context-switch">
+            <input type="checkbox" id="attachContextToggle" checked />
+            <span>Adjuntar código del editor</span>
+          </label>
+          <button type="button" id="resetChatBtn" class="btn-subtle">Nueva conversación</button>
+        </div>
+      </div>
+
+      <div class="assistant-grid">
+        <aside class="assistant-sidebar">
+          <div class="assistant-intro">
+            <h2>Consultor Académico y Técnico</h2>
+            <p>
+              Formula consultas sobre algoritmos, estructuras de datos, bases de datos relacionales, arquitectura de software, redes, sistemas operativos y pruebas. Respuestas estructuradas en lenguaje formal sin asteriscos ni marcas de formato crudo.
+            </p>
+          </div>
+
+          <div class="quick-prompts-block">
+            <span class="presets-label">CONSULTAS RÁPIDAS</span>
+            <div id="assistantPrompts" class="quick-prompts-list">
+              <button type="button" class="quick-prompt-btn" data-prompt="Explica de forma clara y estructurada cómo optimizar el código actual del editor reduciendo su complejidad computacional.">
+                Optimizar el código actual del editor
+              </button>
+              <button type="button" class="quick-prompt-btn" data-prompt="Explica la diferencia práctica entre Primera, Segunda y Tercera Forma Normal con un ejemplo aplicado a un sistema universitario.">
+                Normalización 1FN, 2FN y 3FN aplicada
+              </button>
+              <button type="button" class="quick-prompt-btn" data-prompt="Compara procesos e hilos en sistemas operativos explicando memoria compartida, cambio de contexto y condiciones de carrera.">
+                Procesos, hilos y concurrencia en SO
+              </button>
+              <button type="button" class="quick-prompt-btn" data-prompt="Resume los cinco principios SOLID de ingeniería de software e indica en qué escenario práctico conviene aplicar cada uno.">
+                Principios SOLID en arquitectura limpia
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="assistant-main">
+          <div id="chatMessages" class="chat-thread" aria-live="polite"></div>
+
+          <form id="chatForm" class="chat-composer">
+            <textarea
+              id="chatInput"
+              rows="2"
+              placeholder="Escribe tu pregunta sobre Ingeniería Informática (Enter para enviar, Shift + Enter para nueva línea)..."
+            ></textarea>
+            <button type="submit" id="sendChatBtn" class="btn-execute">
+              <span class="btn-text">Consultar IA</span>
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="4" y1="10" x2="16" y2="10" />
+                <polyline points="11,5 16,10 11,15" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Configuración Híbrida (Google Gemini API) -->
+  <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="panel-kicker">ARQUITECTURA DUAL</span>
+          <h2 id="modalTitle">Configuración de IA Generativa (Google Gemini)</h2>
+        </div>
+        <button type="button" id="closeApiModalBtn" class="btn-subtle">Cerrar</button>
+      </div>
+      <p class="modal-desc">
+        InfoMentor AI ejecuta análisis estático determinista de forma local sin requerir conexión. Si ingresas una clave de API de Google Gemini, el motor fusionará las métricas locales con razonamiento generativo profundo y refactorización automática.
+      </p>
+      <div class="modal-form">
+        <label class="field-group">
+          <span>Clave de API (GEMINI_API_KEY)</span>
+          <div class="secret-input-wrap">
+            <input type="password" id="apiKeyInput" placeholder="AQ.... o AIza..." autocomplete="off" />
+            <button type="button" id="toggleKeyBtn" class="btn-subtle">Mostrar</button>
+          </div>
+        </label>
+        <label class="field-group">
+          <span>Modelo Generativo</span>
+          <input type="text" id="modelInput" value="gemini-flash-latest" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-note">La clave se conserva únicamente en la sesión actual de tu navegador.</span>
+        <button type="button" id="saveApiConfigBtn" class="btn-execute">Aplicar configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="studio-footer">
+    <span>INFOMENTOR AI v1.0</span>
+    <span class="divider">·</span>
+    <span>INGENIERÍA INFORMÁTICA</span>
+    <span class="divider">·</span>
+    <span>MOTOR ESTÁTICO + GEMINI HYBRID</span>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

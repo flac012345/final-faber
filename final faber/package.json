@@ -1,0 +1,22 @@
+{
+  "name": "infomentor-ai",
+  "version": "1.0.0",
+  "description": "Herramienta con IA modular basada en 3 skills enfocada a la carrera de Ingeniería Informática",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "cli": "node src/cli.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "ai",
+    "ingenieria-informatica",
+    "skills",
+    "code-analysis",
+    "sql",
+    "unit-testing"
+  ],
+  "license": "MIT"
+}
+
