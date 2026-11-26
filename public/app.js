@@ -47,6 +47,131 @@ const apiKeyInput = document.getElementById('apiKeyInput');
 const toggleKeyBtn = document.getElementById('toggleKeyBtn');
 const modelInput = document.getElementById('modelInput');
 
+// Elementos de experiencia de usuario
+const toastStack = document.getElementById('toastStack');
+const liveToggle = document.getElementById('liveToggle');
+const draftStatus = document.getElementById('draftStatus');
+const restoreSampleBtn = document.getElementById('restoreSampleBtn');
+const onboardingStrip = document.getElementById('onboardingStrip');
+const dismissOnboardingBtn = document.getElementById('dismissOnboardingBtn');
+const shortcutsModal = document.getElementById('shortcutsModal');
+const openShortcutsBtn = document.getElementById('openShortcutsBtn');
+const backToTopBtn = document.getElementById('backToTopBtn');
+const chatCounter = document.getElementById('chatCounter');
+
+const DRAFT_PREFIX = 'infomentor-draft-';
+let liveTimer = null;
+let draftTimer = null;
+let analysisSeq = 0;
+
+/** Notificación breve no intrusiva */
+function showToast(message, type = 'info', duration = 2600) {
+  if (!toastStack) return;
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  toast.textContent = message;
+  toastStack.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('leaving');
+    toast.addEventListener('animationend', () => toast.remove(), { once: true });
+  }, duration);
+}
+
+function showSkeleton() {
+  outputContent.innerHTML = `
+    <div class="skeleton-block" style="height:84px"></div>
+    <div class="skeleton-row">
+      <div class="skeleton-block" style="height:62px"></div>
+      <div class="skeleton-block" style="height:62px"></div>
+      <div class="skeleton-block" style="height:62px"></div>
+    </div>
+    <div class="skeleton-block" style="height:180px"></div>
+    <div class="skeleton-block" style="height:110px"></div>
+  `;
+}
+
+function showEmptyGuide() {
+  outputContent.innerHTML = `
+    <div class="empty-guide">
+      <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <polygon points="24,4 42,14 42,34 24,44 6,34 6,14" />
+        <polygon points="24,13 34,18.5 34,29.5 24,35 14,29.5 14,18.5" opacity="0.5" />
+      </svg>
+      <h3>El editor está vacío</h3>
+      <p>Escribe o pega tu código, o carga uno de los escenarios de ejemplo para ver el diagnóstico al instante.</p>
+      <button type="button" class="btn-subtle" data-action="restore-sample">Cargar escenario de ejemplo</button>
+    </div>
+  `;
+  resultMetaSubtitle.textContent = 'Esperando entrada';
+  copyBtn.disabled = true;
+  exportBtn.disabled = true;
+}
+
+function saveDraft() {
+  if (!selectedSkillId) return;
+  localStorage.setItem(DRAFT_PREFIX + selectedSkillId, codeInput.value);
+  if (draftStatus) {
+    draftStatus.textContent = 'Borrador guardado';
+    draftStatus.classList.add('saved');
+  }
+}
+
+function loadDraft(skillId) {
+  return localStorage.getItem(DRAFT_PREFIX + skillId);
+}
+
+const SEVERITY_WEIGHTS = { Crítica: 30, Alta: 18, Media: 9, Sugerencia: 4, Baja: 3, Info: 0 };
+
+function buildHealthCard(data) {
+  const findings = data.findings || [];
+  if (findings.length === 0) return '';
+
+  const penalty = findings.reduce((acc, f) => acc + (SEVERITY_WEIGHTS[f.severity] ?? 5), 0);
+  const score = Math.max(0, Math.min(100, 100 - penalty));
+
+  let label = 'Excelente';
+  let desc = 'No se detectaron riesgos relevantes. El fragmento sigue buenas prácticas.';
+  let color = '#10b981';
+  if (score < 40) {
+    label = 'Riesgo alto';
+    desc = 'Hay problemas críticos que conviene corregir antes de continuar.';
+    color = '#ef4444';
+  } else if (score < 65) {
+    label = 'Requiere mejoras';
+    desc = 'Se encontraron hallazgos importantes de rendimiento o integridad.';
+    color = '#f97316';
+  } else if (score < 85) {
+    label = 'Aceptable';
+    desc = 'El código es funcional, con algunas oportunidades de optimización.';
+    color = '#eab308';
+  }
+
+  const radius = 30;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - score / 100);
+
+  return `
+    <div class="health-card">
+      <div class="health-ring" role="img" aria-label="Índice de calidad ${score} de 100">
+        <svg viewBox="0 0 72 72" width="72" height="72">
+          <circle cx="36" cy="36" r="${radius}" fill="none" stroke="var(--border-dim)" stroke-width="6" />
+          <circle class="progress" cx="36" cy="36" r="${radius}" fill="none" stroke="${color}" stroke-width="6"
+            stroke-linecap="round" stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
+        </svg>
+        <span class="health-ring-value">${score}</span>
+      </div>
+      <div class="health-info">
+        <span class="health-label">Índice de calidad: ${label}</span>
+        <p class="health-desc">${desc}</p>
+      </div>
+      <div class="health-actions">
+        <button type="button" class="btn-subtle" data-action="ask-fix">Cómo corregirlo con IA</button>
+      </div>
+    </div>
+  `;
+}
+
 // Inicializar motores 3D (fondo espacial + núcleo holográfico interactivo)
 const backdrop3d = initBackdrop3D(document.getElementById('backdrop3d'));
 const core3d = initScene3D(document.getElementById('core3d'), (telemetry) => {
@@ -455,7 +580,15 @@ function buildVisualDashboard(data) {
     <div class="visual-card">
       <div class="visual-card-header">
         <span class="visual-card-title">Auditoría Técnica y Recomendaciones</span>
-        <span class="visual-badge">${findings.length}</span>
+        <div class="sev-filters" role="group" aria-label="Filtrar por severidad">
+          <button type="button" class="sev-filter active" data-sev="all">Todos (${findings.length})</button>
+          ${[...new Set(findings.map((f) => f.severity))]
+            .map(
+              (sev) =>
+                `<button type="button" class="sev-filter" data-sev="${escapeHtml(sev)}">${escapeHtml(sev)} (${findings.filter((f) => f.severity === sev).length})</button>`
+            )
+            .join('')}
+        </div>
       </div>
       <div class="findings-stack">
         ${findings
@@ -486,7 +619,7 @@ function buildVisualDashboard(data) {
         </div>`
       : '';
 
-  return `${kpiHtml}${domainHtml}${findingsHtml}${aiExtraHtml}`;
+  return `${buildHealthCard(data)}${kpiHtml}${domainHtml}${findingsHtml}${aiExtraHtml}`;
 }
 
 function renderActiveView() {
@@ -566,7 +699,17 @@ function selectSkill(skillId, autoRun = true) {
   renderPresets(skillId);
   const firstPreset = SKILL_PRESETS[skillId]?.[0];
   const skillMeta = skills.find((s) => s.id === skillId);
-  codeInput.value = firstPreset ? firstPreset.code : skillMeta?.sampleInput || '';
+  const draft = loadDraft(skillId);
+  codeInput.value =
+    draft !== null && draft.trim()
+      ? draft
+      : firstPreset
+        ? firstPreset.code
+        : skillMeta?.sampleInput || '';
+  if (draftStatus) {
+    draftStatus.textContent = draft !== null && draft.trim() ? 'Borrador restaurado' : '';
+    draftStatus.classList.remove('saved');
+  }
   updateEditorMetrics();
 
   if (autoRun) {
@@ -574,13 +717,24 @@ function selectSkill(skillId, autoRun = true) {
   }
 }
 
-async function runAnalysis({ useAI = true } = {}) {
+async function runAnalysis({ useAI = true, silent = false } = {}) {
   if (!selectedSkillId) return;
+
+  if (!codeInput.value.trim()) {
+    showEmptyGuide();
+    if (!silent) showToast('Escribe o carga código antes de ejecutar el diagnóstico.', 'warning');
+    return;
+  }
+
+  const seq = ++analysisSeq;
   const textSpan = runBtn.querySelector('.btn-text');
-  runBtn.disabled = true;
-  if (textSpan) textSpan.textContent = useAI ? 'Analizando con IA...' : 'Analizando...';
+  if (!silent) {
+    runBtn.disabled = true;
+    if (textSpan) textSpan.textContent = useAI ? 'Analizando con IA...' : 'Analizando...';
+    showSkeleton();
+    core3d?.triggerPulse();
+  }
   warningBanner.classList.add('hidden');
-  core3d?.triggerPulse();
 
   try {
     const res = await fetch('/api/run', {
@@ -600,6 +754,9 @@ async function runAnalysis({ useAI = true } = {}) {
       throw new Error(data.error || 'Error al ejecutar el módulo');
     }
 
+    // Descartar respuestas obsoletas si el usuario siguió escribiendo
+    if (seq !== analysisSeq) return;
+
     lastResult = data;
     copyBtn.disabled = !data.markdown;
     exportBtn.disabled = !data.markdown;
@@ -611,12 +768,19 @@ async function runAnalysis({ useAI = true } = {}) {
     }
 
     renderActiveView();
+    if (!silent && useAI && !data.aiWarning && /Híbrido/.test(data.mode)) {
+      showToast('Diagnóstico con IA completado.', 'success');
+    }
   } catch (err) {
-    resultMetaSubtitle.textContent = 'Entrada requerida';
+    if (seq !== analysisSeq) return;
+    resultMetaSubtitle.textContent = 'Error de análisis';
     outputContent.innerHTML = `<div class="visual-card"><p class="finding-rec" style="color:#ef4444;">${escapeHtml(err.message)}</p></div>`;
+    if (!silent) showToast(err.message, 'error', 4000);
   } finally {
-    runBtn.disabled = false;
-    if (textSpan) textSpan.textContent = 'Ejecutar diagnóstico';
+    if (!silent) {
+      runBtn.disabled = false;
+      if (textSpan) textSpan.textContent = 'Ejecutar diagnóstico';
+    }
   }
 }
 
@@ -798,9 +962,12 @@ async function init() {
 }
 
 // Eventos de navegación y tema
-themeToggleBtn?.addEventListener('click', () => {
+function toggleTheme() {
   applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-});
+  showToast(currentTheme === 'light' ? 'Modo claro activado.' : 'Modo oscuro activado.', 'info', 1600);
+}
+
+themeToggleBtn?.addEventListener('click', toggleTheme);
 
 jumpAssistantBtn?.addEventListener('click', () => {
   assistantSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -808,7 +975,21 @@ jumpAssistantBtn?.addEventListener('click', () => {
 });
 
 // Eventos del editor
-codeInput.addEventListener('input', updateEditorMetrics);
+codeInput.addEventListener('input', () => {
+  updateEditorMetrics();
+
+  if (draftStatus) {
+    draftStatus.textContent = 'Guardando...';
+    draftStatus.classList.remove('saved');
+  }
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraft, 600);
+
+  if (liveToggle?.checked) {
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => runAnalysis({ useAI: false, silent: true }), 550);
+  }
+});
 codeInput.addEventListener('scroll', () => {
   lineNumbers.scrollTop = codeInput.scrollTop;
 });
@@ -829,9 +1010,63 @@ codeInput.addEventListener('keydown', (e) => {
 });
 
 clearBtn.addEventListener('click', () => {
+  const previous = codeInput.value;
   codeInput.value = '';
   updateEditorMetrics();
+  saveDraft();
+  showEmptyGuide();
   codeInput.focus();
+
+  if (previous.trim()) {
+    showToast('Editor vaciado. Usa Restaurar para recuperar el ejemplo.', 'info');
+  }
+});
+
+function restoreSample() {
+  const preset = SKILL_PRESETS[selectedSkillId]?.[0];
+  if (!preset) return;
+  codeInput.value = preset.code;
+  localStorage.removeItem(DRAFT_PREFIX + selectedSkillId);
+  if (draftStatus) {
+    draftStatus.textContent = '';
+    draftStatus.classList.remove('saved');
+  }
+  presetsBar.querySelectorAll('.preset-pill').forEach((b, idx) => b.classList.toggle('active', idx === 0));
+  updateEditorMetrics();
+  runAnalysis({ useAI: false });
+  showToast('Escenario de ejemplo restaurado.', 'success');
+}
+
+restoreSampleBtn?.addEventListener('click', restoreSample);
+
+// Acciones delegadas dentro del panel de resultados
+outputContent.addEventListener('click', (e) => {
+  const filterBtn = e.target.closest('.sev-filter');
+  if (filterBtn) {
+    const sev = filterBtn.dataset.sev;
+    outputContent.querySelectorAll('.sev-filter').forEach((b) => b.classList.toggle('active', b === filterBtn));
+    outputContent.querySelectorAll('.finding-card').forEach((card) => {
+      card.classList.toggle('is-hidden', sev !== 'all' && card.dataset.sev !== sev);
+    });
+    return;
+  }
+
+  const actionBtn = e.target.closest('[data-action]');
+  if (!actionBtn) return;
+
+  if (actionBtn.dataset.action === 'restore-sample') {
+    restoreSample();
+  } else if (actionBtn.dataset.action === 'ask-fix') {
+    attachContextToggle.checked = true;
+    const issues = (lastResult?.findings || [])
+      .filter((f) => f.severity !== 'Info')
+      .map((f, i) => `${i + 1}. [${f.severity}] ${f.issue.replace(/`/g, '')}`)
+      .join('\n');
+    assistantSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sendAssistantQuestion(
+      `Explica paso a paso cómo corregir estos hallazgos del código del editor y muestra la versión mejorada:\n${issues || 'Revisa el código y sugiere mejoras.'}`
+    );
+  }
 });
 
 resetOrbitBtn?.addEventListener('click', () => {
@@ -859,11 +1094,7 @@ document.querySelectorAll('.view-tab').forEach((btn) => {
 copyBtn.addEventListener('click', async () => {
   if (!lastResult?.markdown) return;
   await navigator.clipboard.writeText(lastResult.markdown);
-  const prev = copyBtn.textContent;
-  copyBtn.textContent = 'Copiado';
-  setTimeout(() => {
-    copyBtn.textContent = prev;
-  }, 1400);
+  showToast('Reporte copiado al portapapeles.', 'success');
 });
 
 exportBtn.addEventListener('click', () => {
@@ -875,6 +1106,7 @@ exportBtn.addEventListener('click', () => {
   link.download = `diagnostico-${selectedSkillId || 'infomentor'}.md`;
   link.click();
   URL.revokeObjectURL(url);
+  showToast(`Reporte exportado como ${link.download}`, 'success');
 });
 
 // Eventos del Asistente IA
@@ -912,8 +1144,9 @@ closeApiModalBtn.addEventListener('click', () => {
 
 saveApiConfigBtn.addEventListener('click', () => {
   const hasKey = Boolean(apiKeyInput.value.trim());
-  engineStatus.textContent = hasKey ? 'Modo Híbrido (Gemini + Local)' : 'Motor Local Activo';
+  if (hasKey) engineStatus.textContent = 'Modo Híbrido (Gemini + Local)';
   apiModal.classList.add('hidden');
+  showToast('Configuración aplicada.', 'success');
   runAnalysis({ useAI: true });
 });
 
@@ -928,5 +1161,99 @@ toggleKeyBtn.addEventListener('click', () => {
 });
 
 runBtn.addEventListener('click', () => runAnalysis({ useAI: true }));
+
+/* =========================================================
+   Experiencia de usuario: atajos, modales, chat y navegación
+   ========================================================= */
+function openModal(modal) {
+  modal?.classList.remove('hidden');
+  modal?.querySelector('input, button')?.focus();
+}
+
+function closeAllModals() {
+  [apiModal, shortcutsModal].forEach((m) => m?.classList.add('hidden'));
+}
+
+openShortcutsBtn?.addEventListener('click', () => openModal(shortcutsModal));
+shortcutsModal?.addEventListener('click', (e) => {
+  if (e.target === shortcutsModal || e.target.closest('[data-close-modal]')) {
+    shortcutsModal.classList.add('hidden');
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  const typing = ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName);
+
+  if (e.key === 'Escape') {
+    closeAllModals();
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    assistantSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => chatInput.focus(), 300);
+    return;
+  }
+
+  if (e.altKey && ['1', '2', '3'].includes(e.key)) {
+    const target = skills[Number(e.key) - 1];
+    if (target) {
+      e.preventDefault();
+      selectSkill(target.id, true);
+      showToast(`Módulo activo: ${target.shortName || target.name}`, 'info', 1600);
+    }
+    return;
+  }
+
+  if (e.altKey && e.key.toLowerCase() === 't') {
+    e.preventDefault();
+    toggleTheme();
+    return;
+  }
+
+  if (!typing && e.key === '?') {
+    e.preventDefault();
+    openModal(shortcutsModal);
+  }
+});
+
+// Compositor del chat: altura automática y contador de caracteres
+function resizeChatInput() {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = `${Math.min(chatInput.scrollHeight, 140)}px`;
+  if (chatCounter) {
+    const len = chatInput.value.length;
+    chatCounter.textContent = `${len} / 2000`;
+    chatCounter.classList.toggle('near-limit', len > 1800);
+  }
+}
+
+chatInput.addEventListener('input', resizeChatInput);
+chatForm.addEventListener('submit', () => setTimeout(resizeChatInput, 0));
+
+// Guía de inicio rápido para la primera visita
+if (onboardingStrip && !localStorage.getItem('infomentor-onboarded')) {
+  onboardingStrip.classList.remove('hidden');
+}
+dismissOnboardingBtn?.addEventListener('click', () => {
+  onboardingStrip.classList.add('hidden');
+  localStorage.setItem('infomentor-onboarded', '1');
+});
+
+liveToggle?.addEventListener('change', () => {
+  showToast(liveToggle.checked ? 'Análisis en vivo activado.' : 'Análisis en vivo desactivado.', 'info', 1600);
+  if (liveToggle.checked) runAnalysis({ useAI: false, silent: true });
+});
+
+// Botón volver arriba
+window.addEventListener(
+  'scroll',
+  () => {
+    backToTopBtn?.classList.toggle('visible', window.scrollY > 500);
+  },
+  { passive: true }
+);
+backToTopBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
 init();
