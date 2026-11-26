@@ -38,15 +38,7 @@ const resetChatBtn = document.getElementById('resetChatBtn');
 const attachContextToggle = document.getElementById('attachContextToggle');
 const chatStatusMeta = document.getElementById('chatStatusMeta');
 
-// Modal de Gemini API
-const apiModal = document.getElementById('apiModal');
-const openApiModalBtn = document.getElementById('openApiModalBtn');
-const closeApiModalBtn = document.getElementById('closeApiModalBtn');
-const saveApiConfigBtn = document.getElementById('saveApiConfigBtn');
-const apiKeyInput = document.getElementById('apiKeyInput');
-const toggleKeyBtn = document.getElementById('toggleKeyBtn');
-const modelInput = document.getElementById('modelInput');
-
+// Modal de Gemini API (las credenciales se manejan automáticamente vía servidor/.env)
 // Elementos de experiencia de usuario
 const toastStack = document.getElementById('toastStack');
 const liveToggle = document.getElementById('liveToggle');
@@ -743,8 +735,6 @@ async function runAnalysis({ useAI = true, silent = false } = {}) {
       body: JSON.stringify({
         skillId: selectedSkillId,
         input: codeInput.value,
-        apiKey: apiKeyInput.value.trim() || undefined,
-        model: modelInput.value.trim() || undefined,
         useAI
       })
     });
@@ -878,9 +868,7 @@ async function sendAssistantQuestion(customPrompt) {
         message: text,
         history: chatHistory,
         contextCode: attachContextToggle.checked ? codeInput.value : '',
-        skillId: selectedSkillId,
-        apiKey: apiKeyInput.value.trim() || undefined,
-        model: modelInput.value.trim() || undefined
+        skillId: selectedSkillId
       })
     });
 
@@ -1133,33 +1121,6 @@ resetChatBtn.addEventListener('click', () => {
   chatStatusMeta.textContent = 'Conversación reiniciada · Ingeniería Informática';
 });
 
-// Modal de Gemini API
-openApiModalBtn.addEventListener('click', () => {
-  apiModal.classList.remove('hidden');
-});
-
-closeApiModalBtn.addEventListener('click', () => {
-  apiModal.classList.add('hidden');
-});
-
-saveApiConfigBtn.addEventListener('click', () => {
-  const hasKey = Boolean(apiKeyInput.value.trim());
-  if (hasKey) engineStatus.textContent = 'Modo Híbrido (Gemini + Local)';
-  apiModal.classList.add('hidden');
-  showToast('Configuración aplicada.', 'success');
-  runAnalysis({ useAI: true });
-});
-
-apiModal.addEventListener('click', (e) => {
-  if (e.target === apiModal) apiModal.classList.add('hidden');
-});
-
-toggleKeyBtn.addEventListener('click', () => {
-  const hidden = apiKeyInput.type === 'password';
-  apiKeyInput.type = hidden ? 'text' : 'password';
-  toggleKeyBtn.textContent = hidden ? 'Ocultar' : 'Mostrar';
-});
-
 runBtn.addEventListener('click', () => runAnalysis({ useAI: true }));
 
 /* =========================================================
@@ -1171,7 +1132,7 @@ function openModal(modal) {
 }
 
 function closeAllModals() {
-  [apiModal, shortcutsModal].forEach((m) => m?.classList.add('hidden'));
+  shortcutsModal?.classList.add('hidden');
 }
 
 openShortcutsBtn?.addEventListener('click', () => openModal(shortcutsModal));

@@ -85,14 +85,6 @@
           </svg>
           <span>Atajos</span>
         </button>
-
-        <button type="button" id="openApiModalBtn" class="nav-btn nav-btn-accent" title="Configurar Motor Gemini API">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <circle cx="7.5" cy="10.5" r="3.5" />
-            <path d="M10.5 9.5L17 3m-2 2l2 2m-4 0l2 2" />
-          </svg>
-          <span>Motor Gemini API</span>
-        </button>
       </div>
     </div>
   </header>
@@ -325,39 +317,6 @@
       </div>
     </section>
   </main>
-
-  <!-- Modal de Configuración Híbrida (Google Gemini API) -->
-  <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <div>
-          <span class="panel-kicker">ARQUITECTURA DUAL</span>
-          <h2 id="modalTitle">Configuración de IA Generativa (Google Gemini)</h2>
-        </div>
-        <button type="button" id="closeApiModalBtn" class="btn-subtle">Cerrar</button>
-      </div>
-      <p class="modal-desc">
-        InfoMentor AI ejecuta análisis estático determinista de forma local sin requerir conexión. Si ingresas una clave de API de Google Gemini, el motor fusionará las métricas locales con razonamiento generativo profundo y refactorización automática.
-      </p>
-      <div class="modal-form">
-        <label class="field-group">
-          <span>Clave de API (GEMINI_API_KEY)</span>
-          <div class="secret-input-wrap">
-            <input type="password" id="apiKeyInput" placeholder="AQ.... o AIza..." autocomplete="off" />
-            <button type="button" id="toggleKeyBtn" class="btn-subtle">Mostrar</button>
-          </div>
-        </label>
-        <label class="field-group">
-          <span>Modelo Generativo</span>
-          <input type="text" id="modelInput" value="gemini-flash-latest" />
-        </label>
-      </div>
-      <div class="modal-footer">
-        <span class="modal-note">La clave se conserva únicamente en la sesión actual de tu navegador.</span>
-        <button type="button" id="saveApiConfigBtn" class="btn-execute">Aplicar configuración</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Modal de Atajos de Teclado -->
   <div id="shortcutsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
